@@ -6,7 +6,7 @@ My solutions to [Advent of Code 2026](https://adventofcode.com/2026), written in
 
 - `src/bin/dayNN.rs`: one binary per day, with `part1` and `part2` functions and tests against the puzzle's example.
 - `src/lib.rs`: helpers shared between days.
-- `inputs/dayNN.txt`: puzzle inputs, embedded at compile time with `include_str!`.
+- `inputs/dayNN.txt`: puzzle inputs, embedded at compile time with `include_str!`. They are not committed, so download your own from the puzzle page before building a day.
 
 ## Usage
 
