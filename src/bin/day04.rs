@@ -1,57 +1,40 @@
 use adventofcode2026::parse_lines;
 
 fn main() {
-    let input = include_str!("../../inputs/day03.txt");
+    let input = include_str!("../../inputs/day04.txt");
     println!("Part 1: {}", part1(input));
     println!("Part 2: {}", part2(input));
 }
 
 fn part1(input: &str) -> usize {
-    count_squares(&parse_grid(input), false)
+    parse_lines(input).map(min_instructions).sum()
 }
 
 fn part2(input: &str) -> usize {
-    count_squares(&parse_grid(input), true)
+    let barcode: String = input.lines().collect();
+    min_instructions(&barcode)
 }
 
-fn parse_grid(input: &str) -> Vec<Vec<char>> {
-    let grid = parse_lines(input)
-        .map(|l| l.chars().collect::<Vec<_>>())
-        .collect::<Vec<_>>();
+fn min_instructions(input: &str) -> usize {
+    let barcode = parse_barcode(input);
 
-    let n = grid[0].len();
-    let m = grid.len();
-    assert_eq!(n, m);
-
-    grid
+    (1..=barcode.len())
+        .find(|&period| period_fits(&barcode, period))
+        .expect("the full length always works")
 }
 
-fn count_squares(grid: &[Vec<char>], rotated: bool) -> usize {
-    let n = grid.len();
-    let mut counter = 0;
-
-    for a in 1..n {
-        let max_b = if rotated { n - a } else { 1 };
-        for b in 0..max_b {
-            for row in 0..n - a - b {
-                for col in b..n - a {
-                    if check_square(grid, row, col, a, b) {
-                        counter += 1;
-                    }
-                }
-            }
-        }
-    }
-
-    counter
+fn period_fits(barcode: &[Option<char>], period: usize) -> bool {
+    (0..period).all(|offset| slot_is_consistent(barcode, offset, period))
 }
 
-fn check_square(grid: &[Vec<char>], row: usize, col: usize, a: usize, b: usize) -> bool {
-    let first = grid[row][col];
-    let second = grid[row + b][col + a];
-    let third = grid[row + a + b][col + a - b];
-    let fourth = grid[row + a][col - b];
-    first == '#' && second == '#' && third == '#' && fourth == '#'
+fn slot_is_consistent(barcode: &[Option<char>], offset: usize, period: usize) -> bool {
+    let mut known = barcode.iter().skip(offset).step_by(period).flatten();
+    let first = known.next();
+    known.all(|color| Some(color) == first)
+}
+
+fn parse_barcode(input: &str) -> Vec<Option<char>> {
+    input.chars().map(|c| (c != '?').then_some(c)).collect()
 }
 
 #[cfg(test)]
@@ -60,213 +43,29 @@ mod tests {
 
     #[test]
     fn test_part1() {
-        for (input, expected) in EXAMPLES_PART_1 {
-            assert_eq!(part1(input), expected, "grid:\n{input}");
-        }
+        let input = "rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???\n";
+        assert_eq!(part1(input), 16);
     }
 
     #[test]
     fn test_part2() {
-        for (input, expected) in EXAMPLES_PART_2 {
-            assert_eq!(part2(input), expected, "grid:\n{input}");
+        let input = "rro??\n?g\n?g???\n??r?????\n??g?\n??\nyy?v?o\n???v\nb?g??\n?y??v?or\n????r?o\n??\n?????\n?r??v?r\n";
+        assert_eq!(part2(input), 16);
+    }
+
+    #[test]
+    fn test_min_instructions() {
+        for (input, expectation) in EXAMPLES {
+            assert_eq!(min_instructions(input), expectation);
         }
     }
 
-    // region Examples 1
-    const EXAMPLES_PART_1: [(&str, usize); 10] = [
-        (
-            "\
-#...#
-.....
-.....
-.....
-#...#",
-            1,
-        ),
-        (
-            "\
-.#..#
-.....
-.....
-.#..#
-.....
-",
-            1,
-        ),
-        (
-            "\
-.....
-.....
-.##..
-.##..
-.....
-",
-            1,
-        ),
-        (
-            "\
-#.###
-.##.#
-##.##
-.#.#.
-.##.#
-",
-            1,
-        ),
-        (
-            "\
-#..#
-.##.
-.##.
-#..#
-",
-            2,
-        ),
-        (
-            "\
-#...#
-.....
-..#.#
-.....
-#.#.#
-",
-            2,
-        ),
-        (
-            "\
-#...#..
-.......
-..#...#
-.......
-#...#..
-.......
-..#...#
-",
-            2,
-        ),
-        (
-            "\
-.##..
-.##.#
-.....
-#.##.
-..##.
-",
-            2,
-        ),
-        (
-            "\
-#.#.#
-.....
-#.#.#
-.....
-#.#.#
-",
-            5,
-        ),
-        (
-            "\
-#####
-#####
-#####
-#####
-#####
-",
-            30,
-        ),
+    const EXAMPLES: [(&str, usize); 6] = [
+        ("rgbrgbrgbr", 3),
+        ("?rv", 2),
+        ("o??v???y", 5),
+        ("??bg?v??", 4),
+        ("??b?????", 1),
+        ("???", 1),
     ];
-    // endregion
-
-    // region Examples 2
-    const EXAMPLES_PART_2: [(&str, usize); 8] = [
-        (
-            "\
-#...#
-.....
-.....
-.....
-#...#
-",
-            1,
-        ),
-        (
-            "\
-.#...
-....#
-.....
-#....
-...#.
-",
-            1,
-        ),
-        (
-            "\
-..#..
-.....
-#...#
-.....
-..#..
-",
-            1,
-        ),
-        (
-            "\
-....#..
-.......
-#......
-.......
-......#
-.......
-..#....
-",
-            1,
-        ),
-        (
-            "\
-#..#..#
-.......
-.......
-#..#..#
-.......
-.......
-#..#..#
-",
-            6,
-        ),
-        (
-            "\
-..#....
-....#..
-.#....#
-...#...
-#....#.
-..#....
-....#..
-",
-            6,
-        ),
-        (
-            "\
-#.###
-.##.#
-##.##
-.#.#.
-.##.#
-",
-            5,
-        ),
-        (
-            "\
-#######
-#######
-#######
-#######
-#######
-#######
-#######
-",
-            196,
-        ),
-    ];
-    // endregion
 }
